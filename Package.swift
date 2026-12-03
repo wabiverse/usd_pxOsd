@@ -12,6 +12,14 @@ import PackageDescription
   let tbbLibrary = "tbb.12"
 #endif
 
+/// every openusd library is its own dynamic library like upstream's
+/// swift before 6.4 plans a build by walking every path between dynamic libraries and never finishes with this many
+#if compiler(>=6.4)
+let libraryType: Product.Library.LibraryType? = .dynamic
+#else
+let libraryType: Product.Library.LibraryType? = nil
+#endif
+
 let package = Package(
   name: "usd_pxOsd",
   platforms: [
@@ -24,7 +32,7 @@ let package = Package(
   products: [
     .library(
       name: "usd_pxOsd",
-      type: .dynamic,
+      type: libraryType,
       targets: ["PxOsd"]
     ),
   ],
@@ -38,9 +46,9 @@ let package = Package(
     usd("usd_trace"),
     usd("usd_vt"),
     .package(url: "https://github.com/wabiverse/MetaOneTBB.git", from: "2.0.0"),
-    .package(url: "https://github.com/wabiverse/MetaOpenSubdiv.git", from: "2.0.0"),
+    .package(url: "https://github.com/wabiverse/MetaOpenSubdiv.git", from: "2.0.1"),
     .package(url: "https://github.com/wabiverse/MetaTBB.git", from: "1.1.0"),
-    .package(url: "https://github.com/wabiverse/MetaversePythonFramework.git", from: "3.11.8"),
+    .package(url: "https://github.com/wabiverse/MetaversePythonFramework.git", from: "3.11.9"),
   ],
   targets: [
     .target(
@@ -49,7 +57,7 @@ let package = Package(
         .product(name: "usd_arch", package: "usd_arch"),
         .product(name: "usd_boost", package: "usd_boost"),
         .product(name: "usd_js", package: "usd_js"),
-        .product(name: "usd_python", package: "usd_python"),
+        .product(name: "usd_python", package: "usd_python", condition: .when(platforms: Arch.OS.python.platform)),
         .product(name: "usd_trace", package: "usd_trace"),
         .product(name: "CPython", package: "MetaversePythonFramework", condition: .when(platforms: Arch.OS.python.platform)),
         .product(name: "MetaTBB", package: "MetaTBB"),
@@ -81,7 +89,7 @@ func usd(_ name: String) -> Package.Dependency
   if let root = ProcessInfo.processInfo.environment["SWIFTUSD_PACKAGES"] {
     return .package(path: "\(root)/\(name)")
   }
-  return .package(url: "https://github.com/wabiverse/\(name).git", exact: "26.11.4")
+  return .package(url: "https://github.com/wabiverse/\(name).git", exact: "26.11.5")
 }
 
 enum Arch
